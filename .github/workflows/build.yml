@@ -3,15 +3,18 @@ on:
   push:
     branches: [main]
     paths:
-      - 'LingoMovie-v0.5.zip'
+      - 'LingoMovie-v0.6.zip'
       - '.github/workflows/build.yml'
   workflow_dispatch:
+
 permissions:
   contents: read
+
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 50
+    timeout-minutes: 20
+
     steps:
       - uses: actions/checkout@v4
 
@@ -27,37 +30,10 @@ jobs:
           gradle-version: '8.9'
 
       - name: Extract project
-        run: unzip -o LingoMovie-v0.5.zip -d android
+        run: unzip -o LingoMovie-v0.6.zip -d android
 
       - name: Install Android tools
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
-
-      - name: Get Whisper source
-        run: git clone --depth 1 --branch v1.7.6 https://github.com/ggml-org/whisper.cpp.git android/app/src/main/cpp/whisper.cpp
-
-      - name: Get multilingual models
-        run: |
-          cd android/app/src/main/assets
-          curl --fail --location --retry 3 https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base-q5_1.bin -o ggml-base-q5_1.bin
-          curl --fail --location --retry 3 https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small-q5_1.bin -o ggml-small-q5_1.bin
-          echo 'a3733eda680ef76256db5fc5dd9de8629e62c5e7  ggml-base-q5_1.bin' | sha1sum -c -
-          echo '6fe57ddcfdd1c6b07cdcc73aaf620810ce5fc771  ggml-small-q5_1.bin' | sha1sum -c -
-
-      - name: Get local contextual translation engine
-        run: git clone --depth 1 --branch b5046 https://github.com/ggml-org/llama.cpp.git android/contextual/llama.cpp
-
-      - name: Build contextual translation engine
-        run: |
-          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
-          CMAKE="$SDK/cmake/3.22.1/bin/cmake"
-          "$CMAKE" -S android/contextual -B contextual-build -G Ninja \
-            -DCMAKE_MAKE_PROGRAM="$SDK/cmake/3.22.1/bin/ninja" \
-            -DCMAKE_TOOLCHAIN_FILE="$SDK/ndk/27.2.12479018/build/cmake/android.toolchain.cmake" \
-            -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-26 \
-            -DANDROID_STL=c++_shared -DCMAKE_BUILD_TYPE=Release
-          "$CMAKE" --build contextual-build --target lingocontext -j 2
-          mkdir -p android/app/src/main/jniLibs/arm64-v8a
-          cp contextual-build/liblingocontext.so android/app/src/main/jniLibs/arm64-v8a/
+        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
 
       - name: Build APK
         working-directory: android
@@ -68,9 +44,6 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: LingoMovie-v0.5-APK
+          name: LingoMovie-v0.6-APK
           path: LingoMovie.apk
-
-
-
 

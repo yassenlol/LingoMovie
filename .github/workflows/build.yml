@@ -3,18 +3,15 @@ on:
   push:
     branches: [main]
     paths:
-      - 'LingoMovie-v0.6.zip'
+      - 'LingoMovie-v0.9.zip'
       - '.github/workflows/build.yml'
   workflow_dispatch:
-
 permissions:
   contents: read
-
 jobs:
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-
     steps:
       - uses: actions/checkout@v4
 
@@ -30,10 +27,33 @@ jobs:
           gradle-version: '8.9'
 
       - name: Extract project
-        run: unzip -o LingoMovie-v0.6.zip -d android
+        run: unzip -o LingoMovie-v0.9.zip -d android
 
       - name: Install Android tools
         run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+
+      - name: Get neural voice engine
+        run: |
+          mkdir -p android/app/libs
+          curl -fL --retry 3 https://huggingface.co/csukuangfj2/sherpa-onnx-libs/resolve/df5cb3138c0eb3510c1dcb0a73217e74eb9bf095/android/aar/sherpa-onnx-1.12.23.aar -o android/app/libs/sherpa-onnx.aar
+          echo '97307fffe5a9f4de5a3cefb5b809904bbfe716d5268cf43dc74ee6540b5fcea3  android/app/libs/sherpa-onnx.aar' | sha256sum -c -
+
+      - name: Get Spanish and German voice models
+        run: |
+          dest="$PWD/android/app/src/main/assets/piper"
+          mkdir -p "$dest"
+          for name in es_ES-davefx-medium es_MX-ald-medium de_DE-thorsten-medium de_DE-thorsten_emotional-medium; do
+            tmp=$(mktemp -d)
+            curl -fL --retry 3 "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-$name.tar.bz2" -o "$tmp/model.tar.bz2"
+            tar -xjf "$tmp/model.tar.bz2" -C "$tmp"
+            source="$tmp/vits-piper-$name"
+            test -f "$source/$name.onnx"
+            test -f "$source/tokens.txt"
+            test -d "$source/espeak-ng-data"
+            mkdir -p "$dest/$name"
+            cp -RL "$source/." "$dest/$name/"
+            rm -rf "$tmp"
+          done
 
       - name: Build APK
         working-directory: android
@@ -44,6 +64,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: LingoMovie-v0.6-APK
+          name: LingoMovie-v0.9-APK
           path: LingoMovie.apk
+
 

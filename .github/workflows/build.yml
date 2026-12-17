@@ -3,7 +3,7 @@ on:
   push:
     branches: [main]
     paths:
-      - 'LingoMovie-v0.12.zip'
+      - 'LingoMovie-v0.13.zip'
       - '.github/workflows/build.yml'
   workflow_dispatch:
 permissions:
@@ -27,7 +27,7 @@ jobs:
           gradle-version: '8.9'
 
       - name: Extract project
-        run: unzip -o LingoMovie-v0.12.zip -d android
+        run: unzip -o LingoMovie-v0.13.zip -d android
 
       - name: Install Android tools
         run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
@@ -64,8 +64,9 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: LingoMovie-v0.12-APK
+          name: LingoMovie-v0.13-APK
           path: LingoMovie.apk
+
 
 
 
